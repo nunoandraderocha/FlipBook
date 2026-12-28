@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#252525">
+  <title>FlipBook</title>
+  <style>
+    :root { color-scheme: dark; font-family: Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; padding: 18px; background: radial-gradient(ellipse at center, #45413c, #1d1c1b 75%);
+      color: #f7f3ed;
+    }
+    .viewer { width: 100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 24px); }
+    .book-viewport { width: min(1050px, 78vw); max-height: 76vh; max-height: 76dvh; display: flex; align-items: center; justify-content: center; overflow: visible; }
+    .book-shell { width: 100%; perspective: 2200px; transform: scale(var(--zoom, 1)); transform-origin: center; transition: transform .2s ease; filter: drop-shadow(0 22px 28px #0008); }
+    .book { width: 100%; aspect-ratio: 1.5; display: flex; position: relative; transform-style: preserve-3d; }
+    .page { position: relative; width: 50%; min-width: 0; overflow: hidden; color: #40382f; background: #fffdf6; }
+    .left-page { border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 18px -20px #0009; }
+    .right-page { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 18px -20px #0009; }
+    .page-content { height: 100%; padding: 9%; display: flex; flex-direction: column; justify-content: center; background: var(--paper, #fffdf6); }
+    .page-content h1, .page-content h2 { margin: 0 0 .65em; color: #473b30; font: 700 clamp(19px, 3.2vw, 38px)/1.12 Georgia, serif; }
+    .page-content p { margin: 0; color: #62594f; font: clamp(11px, 1.35vw, 16px)/1.75 Georgia, serif; }
+    .page-content img { display: block; width: 100%; max-height: 48%; object-fit: cover; margin: 0 0 1em; border-radius: 4px; }
+    .page-number { position: absolute; bottom: 14px; color: #9a9186; font: 11px Georgia, serif; }
+    .left-page .page-number { left: 22px; } .right-page .page-number { right: 22px; }
+    .turning-page { position: absolute; z-index: 4; top: 0; right: 0; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; }
+    .turning-page.animate { transition: transform .82s cubic-bezier(.2,.7,.2,1); }
+    .turning-page.forward { transform: rotateY(-180deg); }
+    .turning-page.backward { right: 50%; transform-origin: right center; transform: rotateY(180deg); }
+    .turning-page.backward.animate { transition: transform .82s cubic-bezier(.2,.7,.2,1); }
+    .turning-page.backward.open { transform: rotateY(0deg); }
+    .turn-face { position: absolute; inset: 0; overflow: hidden; background: #fffdf6; color: #40382f; backface-visibility: hidden; }
+    .turn-face.front { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 18px -20px #0009; }
+    .turn-face.back { transform: rotateY(180deg); border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 18px -20px #0009; }
+    .nav-arrow { flex: 0 0 auto; width: 48px; height: 68px; border: 1px solid #77716a; border-radius: 12px; background: #393633; color: white; font-size: 34px; cursor: pointer; transition: background .2s, transform .2s; }
+    .nav-arrow:hover:not(:disabled) { background: #625c55; transform: scale(1.06); }
+    button:disabled { opacity: .28; cursor: not-allowed; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; padding: 10px 14px; border: 1px solid #514c46; border-radius: 12px; background: #302e2b; }
+    .toolbar button { min-width: 38px; min-height: 36px; border: 1px solid #686159; border-radius: 7px; background: #48443f; color: #fff; font-size: 17px; cursor: pointer; }
+    .toolbar button:hover:not(:disabled) { background: #625c55; }
+    .zoom-label, .counter { min-width: 54px; text-align: center; color: #e4ded6; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .counter { min-width: 75px; }
+    .separator { width: 1px; height: 25px; background: #686159; margin: 0 3px; }
+    .hint { margin: -8px 0 0; color: #aaa39a; font-size: 12px; text-align: center; }
+    @media (max-width: 650px) {
+      body { gap: 12px; padding: 10px 5px; }
+      .viewer { gap: 5px; }
+      .book-viewport { width: calc(100vw - 82px); }
+      .book { aspect-ratio: 1.05; }
+      .nav-arrow { width: 30px; height: 50px; border-radius: 8px; font-size: 24px; }
+      .page-content { padding: 7%; }
+      .page-content p { line-height: 1.4; }
+      .toolbar { gap: 6px; padding: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .turning-page.animate, .book-shell { transition-duration: .01ms; }
+    }
+  </style>
+</head>
+<body>
+  <main class="viewer" aria-label="Flipbook viewer">
+    <button class="nav-arrow" id="prev" type="button" aria-label="Previous spread" title="Previous spread">‹</button>
+    <div class="book-viewport">
+      <div class="book-shell" id="bookShell">
+        <div class="book" id="book">
+          <section class="page left-page" id="leftPage" aria-label="Left page"></section>
+          <section class="page right-page" id="rightPage" aria-label="Right page"></section>
+          <div class="turning-page" id="turningPage" aria-hidden="true">
+            <div class="turn-face front" id="turnFront"></div>
+            <div class="turn-face back" id="turnBack"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="nav-arrow" id="next" type="button" aria-label="Next spread" title="Next spread">›</button>
+  </main>
+
+  <nav class="toolbar" aria-label="Book controls">
+    <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+    <span class="zoom-label" id="zoomLabel">100%</span>
+    <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+    <button id="zoomReset" type="button" aria-label="Reset zoom" title="Reset zoom">⛶</button>
+    <span class="separator" aria-hidden="true"></span>
+    <button id="prevBottom" type="button" aria-label="Previous spread">←</button>
+    <span class="counter" id="counter" aria-live="polite">1 / 5</span>
+    <button id="nextBottom" type="button" aria-label="Next spread">→</button>
+  </nav>
+  <p class="hint">Scroll to flip · ← → arrow keys to navigate · + / − to zoom · 0 to reset</p>
+
+  <script>
+    // Replace this sample content with the real book pages.
+    const pages = [
+      { title: "Welcome", text: "Welcome to your interactive book. Scroll down to turn the pages and discover what comes next.", color: "#e8d8bd" },
+      { title: "Chapter One", text: "Every great story begins somewhere. This is the first chapter of an adventure waiting to be discovered.", color: "#d8e8d0" },
+      { title: "A New Journey", text: "Turn another page. New experiences, memories and discoveries are waiting around the corner.", color: "#d9e3f5" },
+      { title: "Memories", text: "Some moments deserve to be remembered forever. This page is dedicated to those special moments.", color: "#f5dfdf" },
+      { title: "The End", text: "Every ending is also a new beginning. Thank you for exploring this little book!", color: "#e8d8bd" },
+      { title: "Bonus Page", text: "There is always something more to discover!", color: "#e4d8f2" },
+      { title: "Another Story", text: "Your book can contain as many pages as you want.", color: "#d8e8d0" },
+      { title: "Keep Exploring", text: "Add your own stories, photographs and memories.", color: "#d9e3f5" },
+      { title: "Final Chapter", text: "The adventure continues...", color: "#f5dfdf" },
+      { title: "Goodbye!", text: "See you in the next book!", color: "#e8d8bd" }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const total = Math.ceil(pages.length / 2);
+    let spread = 0, busy = false, zoom = 1, wheelLocked = false;
+
+    function pageHTML(index) {
+      if (index >= pages.length) return '<div class="page-content"></div>';
+      const p = pages[index];
+      const heading = p.title ? '<h2>' + escapeHTML(p.title) + '</h2>' : '';
+      const paragraph = p.text ? '<p>' + escapeHTML(p.text) + '</p>' : '';
+      const image = p.image ? '<img src="' + escapeAttribute(p.image) + '" alt="' + escapeAttribute(p.imageAlt || p.title || '') + '">' : '';
+      return '<div class="page-content" style="--paper:' + escapeAttribute(p.color || '#fffdf6') + '">' + image + heading + paragraph + '</div><span class="page-number">' + (index + 1) + '</span>';
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function escapeAttribute(value) { return escapeHTML(value); }
+
+    function render() {
+      $('leftPage').innerHTML = pageHTML(spread * 2);
+      $('rightPage').innerHTML = pageHTML(spread * 2 + 1);
+      $('counter').textContent = (spread + 1) + ' / ' + total;
+      $('prev').disabled = $('prevBottom').disabled = spread === 0;
+      $('next').disabled = $('nextBottom').disabled = spread === total - 1;
+    }
+
+    function flip(direction) {
+      if (busy) return;
+      const target = spread + direction;
+      if (target < 0 || target >= total) return;
+      busy = true;
+      const turn = $('turningPage');
+      const front = $('turnFront'), back = $('turnBack');
+
+      turn.className = 'turning-page';
+      turn.style.right = direction > 0 ? '0' : '50%';
+      turn.style.transformOrigin = direction > 0 ? 'left center' : 'right center';
+      front.innerHTML = pageHTML(direction > 0 ? spread * 2 + 1 : spread * 2);
+      back.innerHTML = pageHTML(direction > 0 ? (spread + 1) * 2 : (spread - 1) * 2 + 1);
+
+      // Force the initial transform to be painted before animating.
+      turn.style.transform = direction > 0 ? 'rotateY(0deg)' : 'rotateY(180deg)';
+      void turn.offsetWidth;
+      turn.classList.add('animate');
+      requestAnimationFrame(() => {
+        turn.style.transform = direction > 0 ? 'rotateY(-180deg)' : 'rotateY(0deg)';
+      });
+
+      window.setTimeout(() => {
+        spread = target;
+        turn.className = 'turning-page';
+        turn.style.cssText = '';
+        render();
+        busy = false;
+      }, 860);
+    }
+
+    function setZoom(value) {
+      zoom = Math.max(.5, Math.min(2, Math.round(value * 100) / 100));
+      $('bookShell').style.setProperty('--zoom', zoom);
+      $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+    }
+
+    ['prev', 'prevBottom'].forEach(id => $(id).addEventListener('click', () => flip(-1)));
+    ['next', 'nextBottom'].forEach(id => $(id).addEventListener('click', () => flip(1)));
+    $('zoomIn').addEventListener('click', () => setZoom(zoom + .1));
+    $('zoomOut').addEventListener('click', () => setZoom(zoom - .1));
+    $('zoomReset').addEventListener('click', () => setZoom(1));
+
+    document.addEventListener('wheel', event => {
+      event.preventDefault();
+      if (wheelLocked || busy || Math.abs(event.deltaY) < 12) return;
+      wheelLocked = true;
+      flip(event.deltaY > 0 ? 1 : -1);
+      window.setTimeout(() => { wheelLocked = false; }, 900);
+    }, { passive: false });
+
+    document.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') { event.preventDefault(); flip(1); }
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') { event.preventDefault(); flip(-1); }
+      else if (event.key === '+' || event.key === '=') setZoom(zoom + .1);
+      else if (event.key === '-') setZoom(zoom - .1);
+      else if (event.key === '0') setZoom(1);
+    });
+
+    let touchStartY = null;
+    document.addEventListener('touchstart', event => {
+      touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', event => {
+      if (touchStartY === null) return;
+      const delta = touchStartY - event.changedTouches[0].clientY;
+      touchStartY = null;
+      if (Math.abs(delta) > 45) flip(delta > 0 ? 1 : -1);
+    }, { passive: true });
+
+    render();
+    setZoom(1);
+  </script>
+</body>
+</html>
