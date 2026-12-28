@@ -24,7 +24,7 @@ These are the decisions explicitly established in the conversation. Treat them a
 ## Repository state
 - Repository: https://github.com/nunoandraderocha/FlipBook
 - Initial state when inspected: empty repository.
-- Files added: index.html, context.md and README.md (README creation attempted after context).
+- Files added and verified: index.html, context.md and README.md.
 - index.html was committed successfully in the initial commit.
 
 ## Current implementation in index.html
