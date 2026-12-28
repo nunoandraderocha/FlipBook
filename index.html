@@ -14,7 +14,7 @@
       gap: 18px; padding: 18px; background: radial-gradient(ellipse at center, #45413c, #1d1c1b 75%);
       color: #f7f3ed;
     }
-    .viewer { width: 100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 24px); }
+    .viewer { position: relative; z-index: 1; width: 100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 24px); }
     .book-viewport { width: min(1050px, 78vw); max-height: 76vh; max-height: 76dvh; display: flex; align-items: center; justify-content: center; overflow: visible; }
     .book-shell { width: 100%; perspective: 2200px; transform: scale(var(--zoom, 1)); transform-origin: center; transition: transform .2s ease; filter: drop-shadow(0 22px 28px #0008); }
     .book { width: 100%; aspect-ratio: 1.5; display: flex; position: relative; transform-style: preserve-3d; }
@@ -43,13 +43,13 @@
     .nav-arrow { flex: 0 0 auto; width: 48px; height: 68px; border: 1px solid #77716a; border-radius: 12px; background: #393633; color: white; font-size: 34px; cursor: pointer; transition: background .2s, transform .2s; }
     .nav-arrow:hover:not(:disabled) { background: #625c55; transform: scale(1.06); }
     button:disabled { opacity: .28; cursor: not-allowed; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; padding: 10px 14px; border: 1px solid #514c46; border-radius: 12px; background: #302e2b; }
+    .toolbar { position: relative; z-index: 20; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; padding: 10px 14px; border: 1px solid #514c46; border-radius: 12px; background: #302e2b; }
     .toolbar button { min-width: 38px; min-height: 36px; border: 1px solid #686159; border-radius: 7px; background: #48443f; color: #fff; font-size: 17px; cursor: pointer; }
     .toolbar button:hover:not(:disabled) { background: #625c55; }
     .zoom-label, .counter { min-width: 54px; text-align: center; color: #e4ded6; font-size: 13px; font-variant-numeric: tabular-nums; }
     .counter { min-width: 75px; }
     .separator { width: 1px; height: 25px; background: #686159; margin: 0 3px; }
-    .hint { margin: -8px 0 0; color: #aaa39a; font-size: 12px; text-align: center; }
+    .hint { position: relative; z-index: 20; margin: -8px 0 0; color: #aaa39a; font-size: 12px; text-align: center; }
     @media (max-width: 650px) {
       body { gap: 12px; padding: 10px 5px; }
       .viewer { gap: 5px; }
