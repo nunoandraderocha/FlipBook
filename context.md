@@ -46,24 +46,33 @@ These are the decisions explicitly established in the conversation. Treat them a
 - Forward flip reveals the next pair of pages.
 - Backward flip reveals the previous pair.
 - The page-turn animation is locked while running.
-- At animation end, spread state is updated and the static left/right pages are re-rendered.
+- A loading overlay with an animated spinner is shown immediately when a flip starts. It covers the old spread so stale page text is not visible during the transition.
+- At animation end, spread state is updated, the static left/right pages are re-rendered, and the loading overlay is hidden.
 - Counter displays current spread and total spread count, not individual page number.
 
 ## Known limitations and validation
-- Repository write was completed, but browser-based visual/functional testing has not yet been performed.
+- Repository changes are committed, but browser-based visual/functional testing has not yet been performed.
+- GitHub Pages deployment has not been confirmed for the latest commits. Check the Actions workflow and verify the published URL before reporting a successful deploy.
 - Verify page-turn animation in Chrome, Firefox and Safari, especially backward turn and mobile rendering.
 - Wheel listener is document-wide and prevents normal page scrolling. This is intentional for the full-screen viewer, but may need scoping if surrounding content is added.
 - Touch navigation currently uses vertical swipes.
 - Zoom scales the book visually. At high zoom, content can extend outside the viewport; panning/dragging is not implemented.
+- The toolbar and hint use a higher stacking order than the viewer, while the viewer has its own lower stacking context. This keeps zoom/navigation controls clickable when the zoomed book visually overlaps the toolbar area.
 - Placeholder content is hard-coded in JavaScript. Loading book data from JSON may be considered later, but no JSON schema or persistence requirement has been agreed in this project conversation.
 - No test runner or automated tests have been added.
 
+## Recent fixes and implementation notes
+- Commit `bdd3457`: added a centered loading spinner overlay during spread changes to prevent the previous spread's text from flashing before the new spread appears.
+- Commit `ca73fba`: placed the viewer in a lower stacking context and raised the toolbar/hint stacking order so zoom controls remain accessible when the book is enlarged.
+- These fixes have been committed to `main`; no browser test has yet verified them.
+
 ## Suggested next steps
-1. Enable GitHub Pages for the repository using the root of the default branch, if not already enabled.
-2. Open the deployed page and validate controls and animations on desktop and mobile.
-3. Fix animation or responsive issues found during testing.
-4. Decide future page-content format (inline JSON, separate JSON file, or user-managed content) before implementing a content editor.
-5. Keep this document synchronized with future decisions and implementation changes.
+1. Check GitHub Actions and confirm GitHub Pages deployment; do not assume the latest commit is live until verified.
+2. Test zoom at 150% and 200%, confirming all toolbar controls remain clickable.
+3. Test forward/backward flips and confirm the spinner fully masks the previous spread until the new spread is rendered.
+4. Validate controls and animations on desktop and mobile, including Chrome, Firefox and Safari.
+5. Decide future page-content format (inline JSON, separate JSON file, or user-managed content) before implementing a content editor.
+6. Keep this document synchronized with future decisions and implementation changes.
 
 ## Working rules for future AI agents
 - Preserve the two-page spread model.
